@@ -1,0 +1,15 @@
+# Route every request under this folder to index.php (needs mod_rewrite and AllowOverride FileInfo).
+RewriteEngine On
+# Uncomment if /api is an Apache Alias rather than a folder or symlink in the web root:
+# RewriteBase /api
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [QSA,L]
+
+# Let ETag/If-None-Match reach PHP unchanged; compress JSON, TSV and SVG.
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE application/json application/problem+json text/tab-separated-values image/svg+xml
+</IfModule>
+<IfModule mod_headers.c>
+    # mod_deflate appends "-gzip" to ETags; strip it so If-None-Match matches.
+    RequestHeader edit "If-None-Match" '^"(.*)-gzip"$' '"$1"'
+</IfModule>

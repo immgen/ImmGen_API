@@ -1,0 +1,2794 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ImmGen Data Browser API",
+    "summary": "Read-only REST API for the ImmGen data browsers (rstats.immgen.org): Gene Constellation, RNA-seq Skyline and the ImmGen Datasets catalogue.",
+    "description": "Genes is shared by all apps; the other sections are grouped by app (Gene Constellation, Skyline, ImmGen Datasets). Gene symbols (mm10 / GENCODE vM25) are the public identifiers; lookups are case-insensitive and alias-aware. Results are immutable within a data release and carry strong ETags. Errors are RFC 9457 problem+json. Tables are JSON by default and TSV with format=tsv; charts are drawn server-side as SVG (default), PNG or PDF with format=svg|png|pdf.",
+    "version": "1.4.0"
+  },
+  "paths": {
+    "/v1": {
+      "get": {
+        "tags": [
+          "API overview"
+        ],
+        "summary": "API index",
+        "operationId": "index_api_v1_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (type invalid-parameter)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/genes": {
+      "get": {
+        "tags": [
+          "Genes"
+        ],
+        "summary": "Resolve a symbol or alias (ranked candidates), or list the catalogue",
+        "operationId": "genes_api_v1_genes_get",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Symbol, alias or prefix; case-insensitive",
+              "examples": [
+                "cd28"
+              ],
+              "title": "Query"
+            },
+            "description": "Symbol, alias or prefix; case-insensitive"
+          },
+          {
+            "name": "dataset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only genes that have a constellation in this dataset",
+              "title": "Dataset"
+            },
+            "description": "Only genes that have a constellation in this dataset"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Format",
+              "description": "tsv returns the full catalogue for local sync",
+              "default": "json"
+            },
+            "description": "tsv returns the full catalogue for local sync"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Candidates (with query) or page size (without)",
+              "default": 10,
+              "title": "Limit"
+            },
+            "description": "Candidates (with query) or page size (without)"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Page offset when listing without query",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Page offset when listing without query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (type invalid-parameter)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown dataset, population set or gene (types not-found, invalid-population-set, gene-not-found, below-threshold, release-not-available)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/genes/{symbol}": {
+      "get": {
+        "tags": [
+          "Genes"
+        ],
+        "summary": "Gene annotation: name, synonyms, ortholog, locus, GO, KEGG",
+        "operationId": "gene_api_v1_genes__symbol__get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Symbol or alias",
+              "examples": [
+                "Cd28"
+              ],
+              "title": "Symbol"
+            },
+            "description": "Symbol or alias"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (type invalid-parameter)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown dataset, population set or gene (types not-found, invalid-population-set, gene-not-found, below-threshold, release-not-available)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Alias matches several genes (type ambiguous-symbol)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/gene-constellation": {
+      "get": {
+        "tags": [
+          "Gene Constellation · Datasets & populations"
+        ],
+        "summary": "Gene Constellation index",
+        "operationId": "gene_constellation_index",
+        "responses": {
+          "200": {
+            "description": "Links to this app's resources",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/gene-constellation/datasets": {
+      "get": {
+        "tags": [
+          "Gene Constellation · Datasets & populations"
+        ],
+        "summary": "List datasets (data groups)",
+        "operationId": "list_datasets_api_v1_datasets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (type invalid-parameter)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/gene-constellation/datasets/{dataset_id}": {
+      "get": {
+        "tags": [
+          "Gene Constellation · Datasets & populations"
+        ],
+        "summary": "One dataset, including how its constellations were computed",
+        "operationId": "get_dataset_route_api_v1_datasets__dataset_id__get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "examples": [
+                "immgen-uli-rnaseq"
+              ],
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (type invalid-parameter)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown dataset, population set or gene (types not-found, invalid-population-set, gene-not-found, below-threshold, release-not-available)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/gene-constellation/datasets/{dataset_id}/population-sets": {
+      "get": {
+        "tags": [
+          "Gene Constellation · Datasets & populations"
+        ],
+        "summary": "Population sets available for a dataset",
+        "operationId": "list_population_sets_api_v1_datasets__dataset_id__population_sets_get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (type invalid-parameter)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown dataset, population set or gene (types not-found, invalid-population-set, gene-not-found, below-threshold, release-not-available)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/gene-constellation/datasets/{dataset_id}/population-sets/{set_id}": {
+      "get": {
+        "tags": [
+          "Gene Constellation · Datasets & populations"
+        ],
+        "summary": "One population set with its member populations",
+        "operationId": "get_population_set_api_v1_datasets__dataset_id__population_sets__set_id__get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Set Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (type invalid-parameter)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown dataset, population set or gene (types not-found, invalid-population-set, gene-not-found, below-threshold, release-not-available)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/gene-constellation/datasets/{dataset_id}/populations": {
+      "get": {
+        "tags": [
+          "Gene Constellation · Datasets & populations"
+        ],
+        "summary": "Populations of a dataset, optionally limited to one set",
+        "operationId": "list_populations_api_v1_datasets__dataset_id__populations_get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "population_set",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Population set id; omit for every population used by any set",
+              "title": "Population Set"
+            },
+            "description": "Population set id; omit for every population used by any set"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (type invalid-parameter)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown dataset, population set or gene (types not-found, invalid-population-set, gene-not-found, below-threshold, release-not-available)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/gene-constellation/datasets/{dataset_id}/constellations/{symbol}": {
+      "get": {
+        "tags": [
+          "Gene Constellation · Constellations"
+        ],
+        "summary": "Correlated genes of one gene, with secondary-correlation order and locus",
+        "operationId": "constellation_json_api_v1_datasets__dataset_id__constellations__symbol__get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "examples": [
+                "immgen-uli-rnaseq"
+              ],
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Gene symbol or alias",
+              "examples": [
+                "Cd28"
+              ],
+              "title": "Symbol"
+            },
+            "description": "Gene symbol or alias"
+          },
+          {
+            "name": "population_set",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Population set id (see /population-sets); the browser's 'Correlations Within'",
+              "default": "reference",
+              "title": "Population Set"
+            },
+            "description": "Population set id (see /population-sets); the browser's 'Correlations Within'"
+          },
+          {
+            "name": "sign",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Sign",
+              "description": "positive or negative correlation partners",
+              "default": "positive"
+            },
+            "description": "positive or negative correlation partners"
+          },
+          {
+            "name": "min_correlation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep partners with |r| >= this value (the browser's zoom cutoff)",
+              "title": "Min Correlation"
+            },
+            "description": "Keep partners with |r| >= this value (the browser's zoom cutoff)"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "description": "Keep the N strongest partners (by |r|); at most 50 are stored",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Keep the N strongest partners (by |r|); at most 50 are stored"
+          },
+          {
+            "name": "order_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/OrderBy",
+              "description": "secondary_correlation (browser order), correlation (strongest first) or gene_location",
+              "default": "secondary_correlation"
+            },
+            "description": "secondary_correlation (browser order), correlation (strongest first) or gene_location"
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated extras: expression, annotation, populations",
+              "title": "Include"
+            },
+            "description": "Comma-separated extras: expression, annotation, populations"
+          },
+          {
+            "name": "data_release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pin a data release; only 20200610 is served",
+              "title": "Data Release"
+            },
+            "description": "Pin a data release; only 20200610 is served"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Format",
+              "description": "json (default) or tsv: the same neighbourhood as a table (include is ignored for tsv)",
+              "default": "json"
+            },
+            "description": "json (default) or tsv: the same neighbourhood as a table (include is ignored for tsv)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/tab-separated-values": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (type invalid-parameter)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown dataset, population set or gene (types not-found, invalid-population-set, gene-not-found, below-threshold, release-not-available)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Alias matches several genes (type ambiguous-symbol)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/gene-constellation/datasets/{dataset_id}/constellation-charts/{symbol}": {
+      "get": {
+        "tags": [
+          "Gene Constellation · Figures"
+        ],
+        "summary": "Constellation chart (SVG, PNG or PDF)",
+        "operationId": "constellation_chart",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Symbol"
+            }
+          },
+          {
+            "name": "population_set",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Population set id (see /population-sets); the browser's 'Correlations Within'",
+              "default": "reference",
+              "title": "Population Set"
+            },
+            "description": "Population set id (see /population-sets); the browser's 'Correlations Within'"
+          },
+          {
+            "name": "sign",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Sign",
+              "description": "positive or negative correlation partners",
+              "default": "positive"
+            },
+            "description": "positive or negative correlation partners"
+          },
+          {
+            "name": "min_correlation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep partners with |r| >= this value (the browser's zoom cutoff)",
+              "title": "Min Correlation"
+            },
+            "description": "Keep partners with |r| >= this value (the browser's zoom cutoff)"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "description": "Keep the N strongest partners (by |r|); at most 50 are stored",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Keep the N strongest partners (by |r|); at most 50 are stored"
+          },
+          {
+            "name": "order_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/OrderBy",
+              "description": "secondary_correlation (browser order), correlation (strongest first) or gene_location",
+              "default": "secondary_correlation"
+            },
+            "description": "secondary_correlation (browser order), correlation (strongest first) or gene_location"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "svg",
+                "png",
+                "pdf"
+              ],
+              "default": "svg",
+              "description": "svg (default, canonical), png or pdf"
+            },
+            "description": "svg (default, canonical), png or pdf"
+          },
+          {
+            "name": "zoom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 0.99,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Correlation at the outer ring; default as in the browser (floor of the smallest |r|)",
+              "title": "Zoom"
+            },
+            "description": "Correlation at the outer ring; default as in the browser (floor of the smallest |r|)"
+          },
+          {
+            "name": "dpi",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 400,
+              "minimum": 72,
+              "description": "PNG resolution, 72-400 (ignored for svg and pdf; use format=pdf for print)",
+              "default": 150,
+              "title": "Dpi"
+            },
+            "description": "PNG resolution, 72-400 (ignored for svg and pdf; use format=pdf for print)"
+          },
+          {
+            "name": "data_release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pin a data release; only 20200610 is served",
+              "title": "Data Release"
+            },
+            "description": "Pin a data release; only 20200610 is served"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The chart in the requested format",
+            "content": {
+              "image/svg+xml": {},
+              "image/png": {},
+              "application/pdf": {}
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (type invalid-parameter)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown dataset, population set or gene (types not-found, invalid-population-set, gene-not-found, below-threshold, release-not-available)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Alias matches several genes (type ambiguous-symbol)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Server cannot rasterise this format (type format-unavailable): PNG needs GD with FreeType and a TrueType font; use format=svg",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "description": "The constellation drawn server-side. format=svg (default) is canonical; png is rasterised from it (dpi 72-400); pdf is vector, for print. A Link header points back to the JSON constellation."
+      }
+    },
+    "/v1/gene-constellation/datasets/{dataset_id}/constellations:batch": {
+      "post": {
+        "tags": [
+          "Gene Constellation · Constellations"
+        ],
+        "summary": "Several genes in one call (up to 100); partial results with per-gene errors",
+        "operationId": "constellations_batch_api_v1_datasets__dataset_id__constellations_batch_post",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (type invalid-parameter)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown dataset, population set or gene (types not-found, invalid-population-set, gene-not-found, below-threshold, release-not-available)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "More than 100 symbols (type batch-too-large)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/skyline": {
+      "get": {
+        "tags": [
+          "API overview"
+        ],
+        "summary": "Skyline index",
+        "operationId": "skyline_index",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/skyline/datasets": {
+      "get": {
+        "tags": [
+          "Skyline · Datasets & populations"
+        ],
+        "summary": "Data groups of the RNA-seq Skyline",
+        "operationId": "skyline_list_datasets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Database or Skyline resource files unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/skyline/datasets/{dataset_id}": {
+      "get": {
+        "tags": [
+          "Skyline · Datasets & populations"
+        ],
+        "summary": "One data group: unit, normalization, global maximum, expression levels, population sets",
+        "operationId": "skyline_get_dataset",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "description": "Skyline data group: immgen-uli-rnaseq, immgen-mnp-opensource, immgen-cgc, immgen-cytokines-inflammatory, immgent-pseudobulk (the browser label, e.g. \"ImmGen ULI RNASeq\", also works)",
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id",
+              "examples": [
+                "immgen-uli-rnaseq"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown dataset, population set or gene (types not-found, invalid-population-set, gene-not-found, gene-not-in-dataset, release-not-available)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or Skyline resource files unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/skyline/datasets/{dataset_id}/population-sets": {
+      "get": {
+        "tags": [
+          "Skyline · Datasets & populations"
+        ],
+        "summary": "Population sets: reference, all, cell types, organs or cytokines (the browser's population trees)",
+        "operationId": "skyline_list_population_sets",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "description": "Skyline data group: immgen-uli-rnaseq, immgen-mnp-opensource, immgen-cgc, immgen-cytokines-inflammatory, immgent-pseudobulk (the browser label, e.g. \"ImmGen ULI RNASeq\", also works)",
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id",
+              "examples": [
+                "immgen-uli-rnaseq"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown dataset, population set or gene (types not-found, invalid-population-set, gene-not-found, gene-not-in-dataset, release-not-available)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or Skyline resource files unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/skyline/datasets/{dataset_id}/population-sets/{set_id}": {
+      "get": {
+        "tags": [
+          "Skyline · Datasets & populations"
+        ],
+        "summary": "One population set with its member populations",
+        "operationId": "skyline_get_population_set",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "description": "Skyline data group: immgen-uli-rnaseq, immgen-mnp-opensource, immgen-cgc, immgen-cytokines-inflammatory, immgent-pseudobulk (the browser label, e.g. \"ImmGen ULI RNASeq\", also works)",
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id",
+              "examples": [
+                "immgen-uli-rnaseq"
+              ]
+            }
+          },
+          {
+            "name": "set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Set Id",
+              "examples": [
+                "b-cells"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown dataset, population set or gene (types not-found, invalid-population-set, gene-not-found, gene-not-in-dataset, release-not-available)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or Skyline resource files unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/skyline/datasets/{dataset_id}/populations": {
+      "get": {
+        "tags": [
+          "Skyline · Datasets & populations"
+        ],
+        "summary": "Populations with display order, group, colours, description, owner, sample count and sorting PDF; JSON or TSV",
+        "operationId": "skyline_list_populations",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "description": "Skyline data group: immgen-uli-rnaseq, immgen-mnp-opensource, immgen-cgc, immgen-cytokines-inflammatory, immgent-pseudobulk (the browser label, e.g. \"ImmGen ULI RNASeq\", also works)",
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id",
+              "examples": [
+                "immgen-uli-rnaseq"
+              ]
+            }
+          },
+          {
+            "name": "population_set",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Population Set",
+              "description": "Only this set (default: every selectable population)"
+            },
+            "description": "Only this set (default: every selectable population)"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Format",
+              "description": "json (default) or tsv",
+              "default": "json"
+            },
+            "description": "json (default) or tsv"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/tab-separated-values": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown dataset, population set or gene (types not-found, invalid-population-set, gene-not-found, gene-not-in-dataset, release-not-available)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (type invalid-parameter)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or Skyline resource files unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/skyline/datasets/{dataset_id}/expression/{symbol}": {
+      "get": {
+        "tags": [
+          "Skyline · Expression"
+        ],
+        "summary": "Expression of one gene across populations (what the Skyline plots); JSON, or TSV with format=tsv",
+        "operationId": "skyline_expression",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "description": "Skyline data group: immgen-uli-rnaseq, immgen-mnp-opensource, immgen-cgc, immgen-cytokines-inflammatory, immgent-pseudobulk (the browser label, e.g. \"ImmGen ULI RNASeq\", also works)",
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id",
+              "examples": [
+                "immgen-uli-rnaseq"
+              ]
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "description": "Gene symbol or alias (mm10 / GENCODE vM25), case-insensitive",
+            "schema": {
+              "type": "string",
+              "title": "Symbol",
+              "examples": [
+                "Cd19"
+              ]
+            }
+          },
+          {
+            "name": "population_set",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Population Set",
+              "description": "Population set id (see /population-sets): reference (default), all, a cell type (e.g. b-cells), an organ (organ-spleen) or a cytokine (cytokine-il2). Not with populations.",
+              "default": "reference"
+            },
+            "description": "Population set id (see /population-sets): reference (default), all, a cell type (e.g. b-cells), an organ (organ-spleen) or a cytokine (cytokine-il2). Not with populations."
+          },
+          {
+            "name": "populations",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Populations",
+              "examples": [
+                "B_Fo_Sp,B_MZ_Sp,T_4_Nve_Sp"
+              ],
+              "description": "Comma-separated population ids (or short names) to show instead of a set; drawn in browser order. Not with population_set."
+            },
+            "description": "Comma-separated population ids (or short names) to show instead of a set; drawn in browser order. Not with population_set."
+          },
+          {
+            "name": "order_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "population",
+                "expression"
+              ],
+              "title": "Order By",
+              "description": "population (browser order, default) or expression (highest first)",
+              "default": "population"
+            },
+            "description": "population (browser order, default) or expression (highest first)"
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Include",
+              "description": "Extra blocks: annotation (the gene card: name, ids, locus, ortholog, GO, KEGG). Ignored for tsv."
+            },
+            "description": "Extra blocks: annotation (the gene card: name, ids, locus, ortholog, GO, KEGG). Ignored for tsv."
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Format",
+              "description": "json (default) or tsv (one row per population)",
+              "default": "json"
+            },
+            "description": "json (default) or tsv (one row per population)"
+          },
+          {
+            "name": "data_release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Data Release",
+              "description": "Pin a release (YYYYMMDD); only the current one of the dataset is served"
+            },
+            "description": "Pin a release (YYYYMMDD); only the current one of the dataset is served"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/tab-separated-values": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown dataset, population set or gene (types not-found, invalid-population-set, gene-not-found, gene-not-in-dataset, release-not-available)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The alias matches several genes (type ambiguous-symbol); candidates lists them",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (type invalid-parameter)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or Skyline resource files unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/skyline/datasets/{dataset_id}/expression-charts/{symbol}": {
+      "get": {
+        "tags": [
+          "Skyline · Figures"
+        ],
+        "summary": "Skyline bar chart (SVG, PNG or PDF)",
+        "operationId": "skyline_expression_chart",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "description": "Skyline data group: immgen-uli-rnaseq, immgen-mnp-opensource, immgen-cgc, immgen-cytokines-inflammatory, immgent-pseudobulk (the browser label, e.g. \"ImmGen ULI RNASeq\", also works)",
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id",
+              "examples": [
+                "immgen-uli-rnaseq"
+              ]
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "description": "Gene symbol or alias (mm10 / GENCODE vM25), case-insensitive",
+            "schema": {
+              "type": "string",
+              "title": "Symbol",
+              "examples": [
+                "Cd19"
+              ]
+            }
+          },
+          {
+            "name": "population_set",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Population Set",
+              "description": "Population set id (see /population-sets): reference (default), all, a cell type (e.g. b-cells), an organ (organ-spleen) or a cytokine (cytokine-il2). Not with populations.",
+              "default": "reference"
+            },
+            "description": "Population set id (see /population-sets): reference (default), all, a cell type (e.g. b-cells), an organ (organ-spleen) or a cytokine (cytokine-il2). Not with populations."
+          },
+          {
+            "name": "populations",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Populations",
+              "examples": [
+                "B_Fo_Sp,B_MZ_Sp,T_4_Nve_Sp"
+              ],
+              "description": "Comma-separated population ids (or short names) to show instead of a set; drawn in browser order. Not with population_set."
+            },
+            "description": "Comma-separated population ids (or short names) to show instead of a set; drawn in browser order. Not with population_set."
+          },
+          {
+            "name": "order_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "population",
+                "expression"
+              ],
+              "title": "Order By",
+              "description": "population (browser order, default) or expression (highest first)",
+              "default": "population"
+            },
+            "description": "population (browser order, default) or expression (highest first)"
+          },
+          {
+            "name": "scale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "linear",
+                "log10"
+              ],
+              "title": "Scale",
+              "description": "linear (default) or log10",
+              "default": "linear"
+            },
+            "description": "linear (default) or log10"
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "local",
+                "global"
+              ],
+              "title": "Range",
+              "description": "local (axis fits this gene, default) or global (axis = the dataset's maximum), as the browser's Local / Global scaling",
+              "default": "local"
+            },
+            "description": "local (axis fits this gene, default) or global (axis = the dataset's maximum), as the browser's Local / Global scaling"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "svg",
+                "png",
+                "pdf"
+              ],
+              "description": "svg (default, canonical), png or pdf",
+              "default": "svg"
+            },
+            "description": "svg (default, canonical), png or pdf"
+          },
+          {
+            "name": "dpi",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 72,
+              "maximum": 400,
+              "title": "Dpi",
+              "description": "PNG resolution, 72-400 (ignored for svg and pdf; use format=pdf for print)",
+              "default": 150
+            },
+            "description": "PNG resolution, 72-400 (ignored for svg and pdf; use format=pdf for print)"
+          },
+          {
+            "name": "data_release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Data Release",
+              "description": "Pin a release (YYYYMMDD); only the current one of the dataset is served"
+            },
+            "description": "Pin a release (YYYYMMDD); only the current one of the dataset is served"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The chart; Link header points back to the JSON",
+            "content": {
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown dataset, population set or gene (types not-found, invalid-population-set, gene-not-found, gene-not-in-dataset, release-not-available)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The alias matches several genes (type ambiguous-symbol); candidates lists them",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (type invalid-parameter)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Server cannot draw format=png (type format-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or Skyline resource files unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/skyline/datasets/{dataset_id}/expression:batch": {
+      "post": {
+        "tags": [
+          "Skyline · Expression"
+        ],
+        "summary": "Several genes in one call (up to 500): one population list, one value vector per gene; partial results with per-gene errors. ?format=tsv returns a genes x populations matrix.",
+        "operationId": "skyline_expression_batch",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "description": "Skyline data group: immgen-uli-rnaseq, immgen-mnp-opensource, immgen-cgc, immgen-cytokines-inflammatory, immgent-pseudobulk (the browser label, e.g. \"ImmGen ULI RNASeq\", also works)",
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id",
+              "examples": [
+                "immgen-uli-rnaseq"
+              ]
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Format",
+              "description": "json (default) or tsv (matrix; genes that failed are omitted)",
+              "default": "json"
+            },
+            "description": "json (default) or tsv (matrix; genes that failed are omitted)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkylineBatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/tab-separated-values": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown dataset, population set or gene (types not-found, invalid-population-set, gene-not-found, gene-not-in-dataset, release-not-available)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "More than 500 symbols (type batch-too-large)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (type invalid-parameter)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or Skyline resource files unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/datasets": {
+      "get": {
+        "tags": [
+          "ImmGen Datasets · Series"
+        ],
+        "summary": "List / search ImmGen series",
+        "operationId": "list_datasets",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Free text over id, name, description, cell types, data type and GEO title; every whitespace-separated term must match",
+            "schema": {
+              "type": "string"
+            },
+            "example": "interferon"
+          },
+          {
+            "name": "data_type",
+            "in": "query",
+            "required": false,
+            "description": "Data type as the browser groups it: rna-seq, atac-seq, microarray-v1, microarray-v2, other (comma-separated for several; labels such as \"RNASeq\" are accepted)",
+            "schema": {
+              "type": "string"
+            },
+            "example": "rna-seq"
+          },
+          {
+            "name": "assay",
+            "in": "query",
+            "required": false,
+            "description": "Assay: rna-seq, atac-seq, chip-seq, microarray, other (comma-separated for several)",
+            "schema": {
+              "type": "string"
+            },
+            "example": "microarray"
+          },
+          {
+            "name": "cell_type",
+            "in": "query",
+            "required": false,
+            "description": "Case-insensitive substring of any listed cell type",
+            "schema": {
+              "type": "string"
+            },
+            "example": "B cells"
+          },
+          {
+            "name": "species",
+            "in": "query",
+            "required": false,
+            "description": "mouse, human, or a scientific name (from GEO)",
+            "schema": {
+              "type": "string"
+            },
+            "example": "mouse"
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "description": "GEO public-release year, or a range: 2018, 2015-2018, 2015-, -2018",
+            "schema": {
+              "type": "string"
+            },
+            "example": "2015-2018"
+          },
+          {
+            "name": "accession",
+            "in": "query",
+            "required": false,
+            "description": "Reverse lookup: GEO series (GSE), sample (GSM), SRA study (SRP), BioProject (PRJNA), PubMed id (digits or PMID:...) or PMC id. Each hit carries matched_on (geo, sample, sra, bioproject, superseries, subseries, publication)",
+            "schema": {
+              "type": "string"
+            },
+            "example": "GSM2932549"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size (1-1000, default 1000)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Rows to skip",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Format",
+              "description": "json (default) or tsv: the same filtered table as tab-separated values",
+              "default": "json"
+            },
+            "description": "json (default) or tsv: the same filtered table as tab-separated values"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/tab-separated-values": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Data-Release": {
+                "description": "Catalogue release (YYYYMMDD of the manifest build)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (type invalid-parameter)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "description": "The searchable table of the ImmGen Datasets page, in browser order. Filters combine with AND. format=tsv returns the same table as tab-separated values."
+      }
+    },
+    "/v1/datasets/{dataset_id}": {
+      "get": {
+        "tags": [
+          "ImmGen Datasets · Series"
+        ],
+        "summary": "One series",
+        "operationId": "get_dataset",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "description": "GEO series accession, e.g. GSE109125 (case-insensitive)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[Gg][Ss][Ee][0-9]+$"
+            },
+            "example": "GSE109125"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Data-Release": {
+                "description": "Catalogue release (YYYYMMDD of the manifest build)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown series (type dataset-not-found; `matches` names the series a sample/SRA/BioProject id belongs to)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "description": "Name, description, data type, assay, species, cell types, dates, sample count, platforms, typed accessions (GEO, SRA, BioProject, SuperSeries / SubSeries), PubMed ids, files and links."
+      }
+    },
+    "/v1/datasets/{dataset_id}/files": {
+      "get": {
+        "tags": [
+          "ImmGen Datasets · Files"
+        ],
+        "summary": "Files of a series",
+        "operationId": "list_files",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "description": "GEO series accession, e.g. GSE109125 (case-insensitive)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[Gg][Ss][Ee][0-9]+$"
+            },
+            "example": "GSE109125"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Format",
+              "description": "json (default) or tsv",
+              "default": "json"
+            },
+            "description": "json (default) or tsv"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/tab-separated-values": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Data-Release": {
+                "description": "Catalogue release (YYYYMMDD of the manifest build)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown series (type dataset-not-found; `matches` names the series a sample/SRA/BioProject id belongs to)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "description": "Normalized and raw tables on ImmGen storage (size, Last-Modified, SHA-256) and the GEO supplementary files."
+      }
+    },
+    "/v1/datasets/{dataset_id}/files/{file_id}": {
+      "get": {
+        "tags": [
+          "ImmGen Datasets · Files"
+        ],
+        "summary": "One file",
+        "operationId": "get_file",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "description": "GEO series accession, e.g. GSE109125 (case-insensitive)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[Gg][Ss][Ee][0-9]+$"
+            },
+            "example": "GSE109125"
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "description": "normalized, raw, a processed-file id (e.g. atac-ocrs) or a GEO supplementary file name",
+            "schema": {
+              "type": "string"
+            },
+            "example": "normalized"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Data-Release": {
+                "description": "Catalogue release (YYYYMMDD of the manifest build)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown series or file (types dataset-not-found, file-not-found; `available` lists file ids)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "description": "Format, size, checksum and download URL. Describes the file; it is never streamed through the API."
+      }
+    },
+    "/v1/datasets/{dataset_id}/files/{file_id}/download": {
+      "get": {
+        "tags": [
+          "ImmGen Datasets · Files"
+        ],
+        "summary": "Download a file (redirect)",
+        "operationId": "download_file",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "description": "GEO series accession, e.g. GSE109125 (case-insensitive)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[Gg][Ss][Ee][0-9]+$"
+            },
+            "example": "GSE109125"
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "description": "normalized, raw, a processed-file id (e.g. atac-ocrs) or a GEO supplementary file name",
+            "schema": {
+              "type": "string"
+            },
+            "example": "normalized"
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to the file on ImmGen storage or NCBI GEO",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown series or file (types dataset-not-found, file-not-found; `available` lists file ids)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/datasets/{dataset_id}/samples": {
+      "get": {
+        "tags": [
+          "ImmGen Datasets · Files"
+        ],
+        "summary": "Samples of a series",
+        "operationId": "list_samples",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "description": "GEO series accession, e.g. GSE109125 (case-insensitive)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[Gg][Ss][Ee][0-9]+$"
+            },
+            "example": "GSE109125"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Format",
+              "description": "json (default) or tsv",
+              "default": "json"
+            },
+            "description": "json (default) or tsv"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/tab-separated-values": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Data-Release": {
+                "description": "Catalogue release (YYYYMMDD of the manifest build)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown series (type dataset-not-found; `matches` names the series a sample/SRA/BioProject id belongs to)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "description": "GEO samples (GSM accession and title). A SuperSeries lists the samples of its SubSeries."
+      }
+    },
+    "/v1/datasets/{dataset_id}/publications": {
+      "get": {
+        "tags": [
+          "ImmGen Datasets · References"
+        ],
+        "summary": "Publications of a series",
+        "operationId": "list_publications",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "description": "GEO series accession, e.g. GSE109125 (case-insensitive)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[Gg][Ss][Ee][0-9]+$"
+            },
+            "example": "GSE109125"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Data-Release": {
+                "description": "Catalogue release (YYYYMMDD of the manifest build)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown series (type dataset-not-found; `matches` names the series a sample/SRA/BioProject id belongs to)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable (type backend-unavailable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "description": "PubMed / PMC / DOI ids with title, authors, journal and a formatted citation. source = ImmGen (the browser's PubMed column) or GEO (linked in GEO only)."
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BatchRequest": {
+        "properties": {
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Symbols",
+            "description": "Gene symbols or aliases; at most 100"
+          },
+          "population_set": {
+            "type": "string",
+            "title": "Population Set",
+            "default": "reference"
+          },
+          "sign": {
+            "$ref": "#/components/schemas/Sign",
+            "default": "positive"
+          },
+          "min_correlation": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Correlation"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 50
+          },
+          "order_by": {
+            "$ref": "#/components/schemas/OrderBy",
+            "default": "secondary_correlation"
+          },
+          "include": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Include",
+            "description": "Any of: expression, annotation, populations"
+          },
+          "data_release": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Release"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbols"
+        ],
+        "title": "BatchRequest",
+        "examples": [
+          {
+            "limit": 20,
+            "population_set": "reference",
+            "sign": "positive",
+            "symbols": [
+              "Cd28",
+              "Cd19",
+              "Itgax"
+            ]
+          }
+        ]
+      },
+      "Format": {
+        "type": "string",
+        "enum": [
+          "json",
+          "tsv"
+        ],
+        "title": "Format"
+      },
+      "OrderBy": {
+        "type": "string",
+        "enum": [
+          "secondary_correlation",
+          "correlation",
+          "gene_location"
+        ],
+        "title": "OrderBy"
+      },
+      "Sign": {
+        "type": "string",
+        "enum": [
+          "positive",
+          "negative"
+        ],
+        "title": "Sign"
+      },
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 problem details. Branch on `type`; extra members (suggestions, candidates, available, cap, errors) depend on the type.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri",
+            "examples": [
+              "https://rstats.immgen.org/api/problems/gene-not-found"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ]
+      },
+      "SkylineBatchRequest": {
+        "type": "object",
+        "title": "SkylineBatchRequest",
+        "required": [
+          "symbols"
+        ],
+        "properties": {
+          "symbols": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Symbols",
+            "description": "Gene symbols or aliases; at most 500"
+          },
+          "population_set": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population Set",
+            "description": "Default reference; not with populations"
+          },
+          "populations": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Populations",
+            "description": "Population ids, as a list or a comma-separated string; not with population_set"
+          },
+          "data_release": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Release"
+          }
+        },
+        "examples": [
+          {
+            "symbols": [
+              "Cd19",
+              "Cd4",
+              "Itgax"
+            ],
+            "population_set": "reference"
+          }
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "API overview",
+      "description": "Index of the ImmGen Data Browser API: its apps, the shared gene resolver, this OpenAPI description and the docs page."
+    },
+    {
+      "name": "Genes",
+      "description": "Shared gene vocabulary used by every ImmGen browser."
+    },
+    {
+      "name": "Gene Constellation · Datasets & populations",
+      "description": "Gene Constellation's data groups and the population sets correlations are computed within (under /v1/gene-constellation)."
+    },
+    {
+      "name": "Gene Constellation · Constellations",
+      "description": "Genes whose expression correlates with a query gene, as JSON or (format=tsv) a table, one gene or a batch."
+    },
+    {
+      "name": "Gene Constellation · Figures",
+      "description": "Server-rendered constellation charts at /constellation-charts/{symbol}: format=svg (default, canonical), png or pdf."
+    },
+    {
+      "name": "Skyline · Datasets & populations",
+      "description": "The Skyline's data groups (under /v1/skyline) and their populations: the browser's reference set, every population, and the cell-type, organ and cytokine groups of its population trees."
+    },
+    {
+      "name": "Skyline · Expression",
+      "description": "Normalized expression of a gene in each population, as the Skyline plots it (means of replicates); one gene as JSON or TSV, or a batch."
+    },
+    {
+      "name": "Skyline · Figures",
+      "description": "Server-rendered skyline bar charts at /expression-charts/{symbol}: format=svg (default, canonical), png or pdf, with the browser's Local / Global and linear / log10 scalings."
+    },
+    {
+      "name": "ImmGen Datasets · Series",
+      "description": "The registry of ImmGen series (GEO) behind the ImmGen Datasets page (rstats.immgen.org/DataPage): search and reverse lookup, and one series. Dataset ids are GEO series accessions (GSE...), case-insensitive."
+    },
+    {
+      "name": "ImmGen Datasets · Files",
+      "description": "Normalized and raw tables and GEO supplementary files (described, and redirected for download, never streamed), and GEO samples."
+    },
+    {
+      "name": "ImmGen Datasets · References",
+      "description": "Publications of a series, with formatted citations."
+    }
+  ]
+}
