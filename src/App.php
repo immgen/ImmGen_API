@@ -31,6 +31,8 @@ final class App
             ['GET', '#^/v1/?$#', fn($m, $q) => self::index()],
             ['GET', '#^/v1/openapi\.json$#', fn($m, $q) => self::openapi()],
             ['GET', '#^/v1/docs/?$#', fn($m, $q) => self::docs()],
+            ['GET', '#^/v1/skyline/openapi\.json$#', fn($m, $q) => self::skylineOpenapi()],
+            ['GET', '#^/v1/skyline/docs/?$#', fn($m, $q) => self::skylineDocs()],
             ['GET', "#^$gc/?$#", fn($m, $q) => self::appIndex()],
             ['GET', "#^$gc/datasets/?$#", fn($m, $q) => C::listDatasets()],
             ['GET', "#^$ds/?$#", fn($m, $q) => C::getDataset($m['ds'])],
@@ -124,6 +126,8 @@ final class App
                     'datasets' => Http::absolute(SkylineCatalog::PREFIX . '/datasets'),
                     'example' => Http::absolute(SkylineCatalog::PREFIX . '/datasets/immgen-uli-rnaseq/expression/Cd19'),
                     'chart_example' => Http::absolute(SkylineCatalog::PREFIX . '/datasets/immgen-uli-rnaseq/expression-charts/Cd19?format=svg'),
+                    'openapi' => Http::absolute(SkylineCatalog::PREFIX . '/openapi.json'),
+                    'docs' => Http::absolute(SkylineCatalog::PREFIX . '/docs'),
                 ],
             ],
             'datasets' => [
@@ -152,21 +156,146 @@ final class App
 
     private static function openapi(): Response
     {
-        $spec = json_decode((string) file_get_contents(dirname(__DIR__) . '/openapi.json'), true, 512, JSON_THROW_ON_ERROR);
+        $spec = self::loadSpec();
         $spec['servers'] = [['url' => Http::absolute(''), 'description' => 'This server']];
         return Http::cachedJson($spec);
     }
 
     private static function docs(): Response
     {
-        $spec = htmlspecialchars(Http::absolute('/v1/openapi.json'), ENT_QUOTES);
+        return self::swagger('ImmGen API Docs', Http::absolute('/v1/openapi.json'));
+    }
+
+    /** OpenAPI document limited to the RNA-seq Skyline (/v1/skyline). */
+    private static function skylineOpenapi(): Response
+    {
+        $spec = self::skylineSpec(self::loadSpec());
+        $spec['servers'] = [['url' => Http::absolute(''), 'description' => 'This server']];
+        return Http::cachedJson($spec);
+    }
+
+    private static function skylineDocs(): Response
+    {
+        return self::swagger('ImmGen RNA-seq Skyline API', Http::absolute(SkylineCatalog::PREFIX . '/openapi.json'));
+    }
+
+    private static function loadSpec(): array
+    {
+        return json_decode((string) file_get_contents(dirname(__DIR__) . '/openapi.json'), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /** Paths, tags and schemas for the Skyline only, taken from the full description. */
+    private static function skylineSpec(array $spec): array
+    {
+        $paths = [];
+        foreach ($spec['paths'] as $path => $ops) {
+            if ($path !== SkylineCatalog::PREFIX && !str_starts_with($path, SkylineCatalog::PREFIX . '/')) {
+                continue;
+            }
+            if ($path === SkylineCatalog::PREFIX && isset($ops['get'])) {
+                $ops['get']['tags'] = ['Skyline'];
+            }
+            $paths[$path] = $ops;
+        }
+
+        $tagNames = [];
+        foreach ($paths as $ops) {
+            foreach ($ops as $op) {
+                if (!is_array($op)) {
+                    continue;
+                }
+                foreach ($op['tags'] ?? [] as $tag) {
+                    $tagNames[$tag] = true;
+                }
+            }
+        }
+        $tags = [];
+        if (isset($tagNames['Skyline'])) {
+            $tags[] = [
+                'name' => 'Skyline',
+                'description' => 'Index of the RNA-seq Skyline API and its data groups.',
+            ];
+            unset($tagNames['Skyline']);
+        }
+        foreach ($spec['tags'] ?? [] as $tag) {
+            if (isset($tagNames[$tag['name']])) {
+                $tags[] = $tag;
+                unset($tagNames[$tag['name']]);
+            }
+        }
+
+        $out = [
+            'openapi' => $spec['openapi'] ?? '3.1.0',
+            'info' => [
+                'title' => 'ImmGen RNA-seq Skyline API',
+                'summary' => 'Read-only REST API for the ImmGen RNA-seq Skyline (https://rstats.immgen.org/Skyline/skyline.html).',
+                'description' => 'The five Skyline data groups, their population trees, expression of one gene or a batch, and the skyline chart. Gene symbols (mm10 / GENCODE vM25) are case-insensitive and alias-aware. Tables are JSON by default and TSV with format=tsv. Charts are SVG (default), PNG or PDF with format=svg|png|pdf, scale=linear|log10 and range=local|global. Errors are RFC 9457 problem+json.',
+                'version' => $spec['info']['version'] ?? self::VERSION,
+            ],
+            'paths' => $paths,
+            'tags' => $tags,
+        ];
+        $schemas = self::usedSchemas($spec['components']['schemas'] ?? [], $paths);
+        if ($schemas) {
+            $out['components'] = ['schemas' => $schemas];
+        }
+        return $out;
+    }
+
+    /** Schemas referenced by $root, including schemas those schemas reference. */
+    private static function usedSchemas(array $schemas, array $root): array
+    {
+        $needed = [];
+        self::collectSchemaRefs($root, $needed);
+        $queue = array_keys($needed);
+        while ($queue) {
+            $name = array_pop($queue);
+            if (!isset($schemas[$name])) {
+                continue;
+            }
+            $more = [];
+            self::collectSchemaRefs($schemas[$name], $more);
+            foreach ($more as $ref => $_) {
+                if (!isset($needed[$ref])) {
+                    $needed[$ref] = true;
+                    $queue[] = $ref;
+                }
+            }
+        }
+        $out = [];
+        foreach ($schemas as $name => $schema) {
+            if (isset($needed[$name])) {
+                $out[$name] = $schema;
+            }
+        }
+        return $out;
+    }
+
+    private static function collectSchemaRefs(mixed $node, array &$names): void
+    {
+        if (!is_array($node)) {
+            return;
+        }
+        foreach ($node as $key => $value) {
+            if ($key === '$ref' && is_string($value) && preg_match('~^#/components/schemas/([^/]+)$~', $value, $m)) {
+                $names[$m[1]] = true;
+            } else {
+                self::collectSchemaRefs($value, $names);
+            }
+        }
+    }
+
+    private static function swagger(string $title, string $specUrl): Response
+    {
+        $title = htmlspecialchars($title, ENT_QUOTES);
+        $spec = htmlspecialchars($specUrl, ENT_QUOTES);
         $html = <<<HTML
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ImmGen API Docs</title>
+<title>$title</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui.min.css">
 <style>body{margin:0;background:#fff}</style>
 </head>

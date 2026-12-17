@@ -288,6 +288,8 @@ final class Controller
             'genes' => Http::absolute('/v1/genes'),
             'example' => Http::absolute(Catalog::PREFIX . '/datasets/immgen-uli-rnaseq/expression/Cd19'),
             'chart_example' => Http::absolute(Catalog::PREFIX . '/datasets/immgen-uli-rnaseq/expression-charts/Cd19?format=svg'),
+            'openapi' => Http::absolute(Catalog::PREFIX . '/openapi.json'),
+            'docs' => Http::absolute(Catalog::PREFIX . '/docs'),
             'note' => 'Dataset ids here name the data groups of the Skyline page; the ImmGen Datasets catalogue (/v1/datasets) is a separate registry of GEO series.',
         ]), Http::MEDIA['json'], ['X-Data-Release' => 'multiple']);
     }
